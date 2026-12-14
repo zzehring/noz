@@ -478,6 +478,9 @@ func tmuxSession(name, dir string, primary *profileWindow, windows []profileWind
 	if err != nil {
 		return fmt.Errorf("tmux not found")
 	}
+	if err := tmuxResponsive(); err != nil {
+		return err
+	}
 
 	// Detect repo for the env var
 	repo := ""
@@ -524,12 +527,14 @@ func tmuxSession(name, dir string, primary *profileWindow, windows []profileWind
 			fmt.Fprintf(os.Stderr, "noz: switching to %s\n", name)
 			return exec.Command(tmuxBin, "switch-client", "-t", sessionTarget(name)).Run()
 		}
-		cmd := exec.Command(tmuxBin, "attach", "-t", sessionTarget(name))
+		cmd := inStableDir(exec.Command(tmuxBin, "attach", "-t", sessionTarget(name)))
 		cmd.Stdin = os.Stdin
 		cmd.Stdout = os.Stdout
 		cmd.Stderr = os.Stderr
 		return cmd.Run()
 	}
+
+	warnDeadServerCwd()
 
 	// Create the session detached, capturing window 0's id so we can return
 	// focus there regardless of the user's base-index. Window 0 runs the
@@ -544,7 +549,7 @@ func tmuxSession(name, dir string, primary *profileWindow, windows []profileWind
 			args = append(args, primary.Cmd)
 		}
 	}
-	create := exec.Command(tmuxBin, args...)
+	create := inStableDir(exec.Command(tmuxBin, args...))
 	create.Env = append(os.Environ(), "NOZ_SLUG="+name, "NOZ_REPO="+repo)
 	out, err := create.Output()
 	if err != nil {
@@ -574,7 +579,7 @@ func tmuxSession(name, dir string, primary *profileWindow, windows []profileWind
 		return exec.Command(tmuxBin, "switch-client", "-t", sessionTarget(name)).Run()
 	}
 
-	cmd := exec.Command(tmuxBin, "attach", "-t", sessionTarget(name))
+	cmd := inStableDir(exec.Command(tmuxBin, "attach", "-t", sessionTarget(name)))
 	cmd.Stdin = os.Stdin
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr

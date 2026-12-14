@@ -128,7 +128,7 @@ func spawnOffshoot(spec spawnSpec, parent, agentName string, launch bool) (strin
 		directive := fmt.Sprintf("Read %s for this session's context, then help me with it.", briefRef(spec.Slug))
 		createArgs = append(createArgs, "-n", a.Name, shellJoin(a.LaunchWith(directive)))
 	}
-	c := exec.Command(tmuxBin, createArgs...)
+	c := inStableDir(exec.Command(tmuxBin, createArgs...))
 	c.Env = append(os.Environ(), "NOZ_SLUG="+spec.Slug, "NOZ_REPO="+repo)
 	if err := c.Run(); err != nil {
 		return "", fmt.Errorf("creating session: %w", err)

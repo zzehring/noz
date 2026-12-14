@@ -37,6 +37,9 @@ func newRmCmd() *cobra.Command {
 // name, nothing found) is reported and skipped, never aborting the rest — so
 // `noz rm a b c` cleans up everything it can in one pass.
 func runRmMulti(slugs []string, force, keepWorktree, deleteBranch bool) error {
+	if err := tmuxResponsive(); err != nil {
+		return err
+	}
 	var failed []string
 	for _, slug := range slugs {
 		if err := runRm(slug, force, keepWorktree, deleteBranch); err != nil {

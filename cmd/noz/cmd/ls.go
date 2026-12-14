@@ -306,6 +306,9 @@ func discoverSessions() ([]sessionInfo, error) {
 		return nil, fmt.Errorf("reading %s: %w", root, err)
 	}
 
+	if err := tmuxResponsive(); err != nil {
+		return nil, err
+	}
 	tmux := getTmuxDetails()
 
 	var sessions []sessionInfo
