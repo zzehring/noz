@@ -897,16 +897,17 @@ func runGit(args ...string) error {
 }
 
 func nozRoot() string {
-	if r := os.Getenv("NOZ_ROOT"); r != "" {
-		// Absolute, because tmux is started from $HOME: a relative -c path
-		// would no longer point at the workspace noz just created.
-		if abs, err := filepath.Abs(r); err == nil {
-			return abs
-		}
-		return r
+	root := os.Getenv("NOZ_ROOT")
+	if root == "" {
+		home, _ := os.UserHomeDir()
+		root = filepath.Join(home, "worktrees")
 	}
-	home, _ := os.UserHomeDir()
-	return filepath.Join(home, "worktrees")
+	// Absolute, because tmux is started from $HOME: a relative -c path would
+	// no longer point at the workspace noz just created.
+	if abs, err := filepath.Abs(root); err == nil {
+		return abs
+	}
+	return root
 }
 
 func dirExists(path string) bool {

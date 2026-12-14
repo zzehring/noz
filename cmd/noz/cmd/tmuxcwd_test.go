@@ -36,3 +36,23 @@ func TestProcCwdDead(t *testing.T) {
 		t.Error("a normal link should not be dead")
 	}
 }
+
+// A stat that fails for a reason other than "does not exist" is inconclusive,
+// so it must not be reported as a deleted directory.
+func TestLsofCwdDeadInconclusiveStat(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root ignores directory permissions")
+	}
+	parent := t.TempDir()
+	child := parent + "/cwd"
+	if err := os.Mkdir(child, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(parent, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(parent, 0o755) })
+	if lsofCwdDead("p1\nfcwd\ni1\nn" + child + "\n") {
+		t.Error("a permission error must not count as a deleted directory")
+	}
+}

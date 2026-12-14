@@ -2,7 +2,9 @@ package cmd
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"runtime"
@@ -74,7 +76,10 @@ func lsofCwdDead(out string) bool {
 	}
 	fi, err := os.Stat(name)
 	if err != nil {
-		return true
+		// Only "no such file" is evidence of deletion. A permission error or
+		// a transient failure says nothing, and a false alarm would send the
+		// user off to restart a healthy server.
+		return errors.Is(err, fs.ErrNotExist)
 	}
 	return statInode(fi) != ino
 }
