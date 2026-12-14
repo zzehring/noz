@@ -40,6 +40,9 @@ Examples:
 }
 
 func runMv(oldSlug, newSlug string) error {
+	if err := tmuxResponsive(); err != nil {
+		return err
+	}
 	if err := validSlug(oldSlug); err != nil {
 		return err
 	}

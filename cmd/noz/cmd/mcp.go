@@ -214,6 +214,9 @@ func mcpSwitch(ctx context.Context, req *mcp.CallToolRequest, in mcpSwitchInput)
 	if err := validSlug(in.Slug); err != nil {
 		return nil, mcpSwitchOutput{Message: err.Error()}, nil
 	}
+	if err := tmuxResponsive(); err != nil {
+		return nil, mcpSwitchOutput{Message: err.Error()}, nil
+	}
 	if !tmuxHasSession(in.Slug) {
 		return nil, mcpSwitchOutput{Message: fmt.Sprintf("no live session %q — list with noz_sessions; if it's idle, it needs `noz restore`/`noz open` first", in.Slug)}, nil
 	}
@@ -370,6 +373,9 @@ func mcpClose(ctx context.Context, req *mcp.CallToolRequest, in mcpCloseInput) (
 }
 
 func mcpBack(ctx context.Context, req *mcp.CallToolRequest, in mcpEmptyInput) (*mcp.CallToolResult, mcpSwitchOutput, error) {
+	if err := tmuxResponsive(); err != nil {
+		return nil, mcpSwitchOutput{Message: err.Error()}, nil
+	}
 	last := lastTmuxSession()
 	if last == "" {
 		return nil, mcpSwitchOutput{Message: "no previous session to hop back to"}, nil

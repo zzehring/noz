@@ -122,6 +122,16 @@ func TestNozTmuxSnippet(t *testing.T) {
 			t.Errorf("snippet missing %q\n%s", want, full)
 		}
 	}
+	// New windows and splits keep the current pane's directory.
+	for _, want := range []string{
+		`bind c new-window -c "#{pane_current_path}"`,
+		`bind '"' split-window -v -c "#{pane_current_path}"`,
+		`bind % split-window -h -c "#{pane_current_path}"`,
+	} {
+		if !strings.Contains(full, want) {
+			t.Errorf("snippet missing %q\n%s", want, full)
+		}
+	}
 	// The default prefix+s tree must never be rebound.
 	if strings.Contains(full, "bind-key s ") {
 		t.Errorf("snippet must not touch prefix+s\n%s", full)

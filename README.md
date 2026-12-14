@@ -205,6 +205,9 @@ noz setup tmux --check   # sourced? bound? not clobbered? noz on tmux's PATH?
 It exits non-zero when a check fails, so it works as a dotfiles smoke test. It
 reads only — noz still never edits your tmux config.
 
+If `noz open` hangs, or new panes fail with `getcwd` errors, see
+[docs/troubleshooting.md](docs/troubleshooting.md).
+
 `noz pick` also has `--json` and a plain tab-separated form for scripting or
 your own picker. The filtering happens in noz (not raw `choose-tree -f`) because
 tmux's format filter falls back to the server's global env for untagged sessions,

@@ -448,17 +448,20 @@ func nozTmuxSnippet(keys tmuxKeys) string {
 	b.WriteString("# Appends to status-right (-ga) so it won't replace your existing status bar.\n")
 	b.WriteString("# Shows the session's repo + offshoot parent (the slug is already the tmux\n")
 	b.WriteString("# session name, #S). Guarded, so it's blank for non-noz sessions.\n")
-	b.WriteString("#\n")
-	b.WriteString("# Recommended: skip tmux-continuum. noz derives sessions from git worktrees\n")
-	b.WriteString("# (`noz restore`), and continuum's timed autosave can pile up and wedge tmux\n")
-	b.WriteString("# (see docs/troubleshooting.md). tmux-resurrect for manual saves is fine.\n")
-	b.WriteString("#\n")
-	b.WriteString("# New windows/panes start in the current pane's directory. Without -c, tmux\n")
-	b.WriteString("# uses the server's own cwd, which may be a removed worktree (getcwd errors).\n")
+	b.WriteString("set -ga status-right '#[fg=yellow]#{?NOZ_REPO,#{NOZ_REPO} ,}#[fg=magenta]#{?NOZ_PARENT,↳#{NOZ_PARENT} ,}#[default]'\n")
+
+	// Keeps a user's own new window or split in the directory they're working in,
+	// which is the useful default inside a worktree session. (It does not repair
+	// a server whose own cwd was deleted; tmux ignores -c then. See troubleshooting.)
+	b.WriteString("\n# New windows and splits open in the current pane's directory. These replace\n")
+	b.WriteString("# tmux's default c, \" and % bindings; skip them if you've rebound those.\n")
 	b.WriteString("bind c new-window -c \"#{pane_current_path}\"\n")
 	b.WriteString("bind '\"' split-window -v -c \"#{pane_current_path}\"\n")
 	b.WriteString("bind % split-window -h -c \"#{pane_current_path}\"\n")
-	b.WriteString("set -ga status-right '#[fg=yellow]#{?NOZ_REPO,#{NOZ_REPO} ,}#[fg=magenta]#{?NOZ_PARENT,↳#{NOZ_PARENT} ,}#[default]'\n")
+
+	b.WriteString("\n# Recommended: skip tmux-continuum. noz derives sessions from git worktrees\n")
+	b.WriteString("# (`noz restore`), and continuum's timed autosave can pile up and wedge tmux\n")
+	b.WriteString("# (see docs/troubleshooting.md). tmux-resurrect for manual saves is fine.\n")
 
 	if keys.repo != "" || keys.all != "" || keys.children != "" {
 		b.WriteString("\n# Native session picker: tmux's own choose-tree (full-screen + preview),\n")

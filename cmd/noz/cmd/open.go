@@ -481,6 +481,9 @@ func tmuxSession(name, dir string, primary *profileWindow, windows []profileWind
 	if err := tmuxResponsive(); err != nil {
 		return err
 	}
+	// Warn on every open, not only creation: attaching to an existing session
+	// on a long-lived server is the common case, and the one that hits this.
+	warnDeadServerCwd()
 
 	// Detect repo for the env var
 	repo := ""
@@ -534,8 +537,6 @@ func tmuxSession(name, dir string, primary *profileWindow, windows []profileWind
 		return cmd.Run()
 	}
 
-	warnDeadServerCwd()
-
 	// Create the session detached, capturing window 0's id so we can return
 	// focus there regardless of the user's base-index. Window 0 runs the
 	// primary command (the agent) if given, named after it; otherwise it's a
@@ -549,8 +550,7 @@ func tmuxSession(name, dir string, primary *profileWindow, windows []profileWind
 			args = append(args, primary.Cmd)
 		}
 	}
-	create := inStableDir(exec.Command(tmuxBin, args...))
-	create.Env = append(os.Environ(), "NOZ_SLUG="+name, "NOZ_REPO="+repo)
+	create := inStableDir(exec.Command(tmuxBin, args...), "NOZ_SLUG="+name, "NOZ_REPO="+repo)
 	out, err := create.Output()
 	if err != nil {
 		return fmt.Errorf("creating session: %w", err)

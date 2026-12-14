@@ -42,6 +42,9 @@ func peekSession(slug string, lines int) (string, error) {
 	if err := validSlug(slug); err != nil {
 		return "", err
 	}
+	if err := tmuxResponsive(); err != nil {
+		return "", err
+	}
 	if !tmuxHasSession(slug) {
 		return "", fmt.Errorf("no live session %q — list with `noz ls` (an idle worktree has no pane to peek)", slug)
 	}

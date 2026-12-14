@@ -52,6 +52,9 @@ type staleSession struct {
 }
 
 func runPrune(cmd *cobra.Command, force bool, maxAge string, all bool) error {
+	if err := tmuxResponsive(); err != nil {
+		return err
+	}
 	root := nozRoot()
 	sessions := tmuxSessions()
 
