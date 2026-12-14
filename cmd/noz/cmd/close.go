@@ -65,6 +65,9 @@ you're sitting in. close gets you out safely first.
 }
 
 func runClose(opts closeOptions) error {
+	if err := tmuxResponsive(); err != nil {
+		return err
+	}
 	// Resolve the session from cwd too, not just $TMUX — a detached/background
 	// process (an MCP server outside the pane) has no tmux client but its cwd
 	// still unambiguously identifies the worktree. The hop below is best-effort

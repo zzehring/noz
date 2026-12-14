@@ -450,6 +450,19 @@ func nozTmuxSnippet(keys tmuxKeys) string {
 	b.WriteString("# session name, #S). Guarded, so it's blank for non-noz sessions.\n")
 	b.WriteString("set -ga status-right '#[fg=yellow]#{?NOZ_REPO,#{NOZ_REPO} ,}#[fg=magenta]#{?NOZ_PARENT,↳#{NOZ_PARENT} ,}#[default]'\n")
 
+	// Keeps a user's own new window or split in the directory they're working in,
+	// which is the useful default inside a worktree session. (It does not repair
+	// a server whose own cwd was deleted; tmux ignores -c then. See troubleshooting.)
+	b.WriteString("\n# New windows and splits open in the current pane's directory. These replace\n")
+	b.WriteString("# tmux's default c, \" and % bindings; skip them if you've rebound those.\n")
+	b.WriteString("bind c new-window -c \"#{pane_current_path}\"\n")
+	b.WriteString("bind '\"' split-window -v -c \"#{pane_current_path}\"\n")
+	b.WriteString("bind % split-window -h -c \"#{pane_current_path}\"\n")
+
+	b.WriteString("\n# Recommended: skip tmux-continuum. noz derives sessions from git worktrees\n")
+	b.WriteString("# (`noz restore`), and continuum's timed autosave can pile up and wedge tmux\n")
+	b.WriteString("# (see docs/troubleshooting.md). tmux-resurrect for manual saves is fine.\n")
+
 	if keys.repo != "" || keys.all != "" || keys.children != "" {
 		b.WriteString("\n# Native session picker: tmux's own choose-tree (full-screen + preview),\n")
 		b.WriteString("# filtered to a view. noz resolves the matching session NAMES (filtering on\n")

@@ -69,6 +69,9 @@ func gatherStatus() statusInfo {
 func runStatus(cmd *cobra.Command, jsonOut bool) error {
 	w := cmd.OutOrStdout()
 
+	if err := tmuxResponsive(); err != nil {
+		return err
+	}
 	info := gatherStatus()
 	cwd, repo, branch := info.Dir, info.Repo, info.Branch
 

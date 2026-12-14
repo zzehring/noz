@@ -57,6 +57,9 @@ func runRm(slug string, force, keepWorktree, deleteBranch bool) error {
 	if err := validSlug(slug); err != nil {
 		return err
 	}
+	if err := tmuxResponsive(); err != nil {
+		return err
+	}
 
 	root := nozRoot()
 	slug = canonicalSlug(slug, root)

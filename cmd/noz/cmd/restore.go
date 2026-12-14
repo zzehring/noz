@@ -141,7 +141,7 @@ func runRestore(cmd *cobra.Command, filter string) error {
 		return exec.Command(tmuxBin, "switch-client", "-t", sessionTarget(target)).Run()
 	}
 	fmt.Fprintf(cmd.ErrOrStderr(), "noz: attaching to %s — 'noz open <slug>' to switch, 'noz back' to return, 'claude --continue' to resume an agent\n", target)
-	att := exec.Command(tmuxBin, "attach", "-t", sessionTarget(target))
+	att := inStableDir(exec.Command(tmuxBin, "attach", "-t", sessionTarget(target)))
 	att.Stdin, att.Stdout, att.Stderr = os.Stdin, os.Stdout, os.Stderr
 	return att.Run()
 }
@@ -165,8 +165,7 @@ func pickLandingTarget(landed []sessionInfo) string {
 // createDetachedSession creates a tagged tmux session without attaching.
 // Window 0 is left unnamed so tmux auto-renames it to its running command.
 func createDetachedSession(tmuxBin, slug, dir, repo string) error {
-	c := exec.Command(tmuxBin, "new", "-d", "-s", slug, "-c", dir)
-	c.Env = append(os.Environ(), "NOZ_SLUG="+slug, "NOZ_REPO="+repo)
+	c := inStableDir(exec.Command(tmuxBin, "new", "-d", "-s", slug, "-c", dir), "NOZ_SLUG="+slug, "NOZ_REPO="+repo)
 	if err := c.Run(); err != nil {
 		return err
 	}

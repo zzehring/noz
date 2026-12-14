@@ -202,6 +202,9 @@ func ensureWorktreeSlot(root, wtDir string) (reuse bool, err error) {
 }
 
 func runOpenWorktree(slug, baseBranch, profile, agentName, task string, force bool) error {
+	if err := tmuxResponsive(); err != nil {
+		return err
+	}
 	repo, err := repoName()
 	if err != nil {
 		return err
@@ -298,6 +301,9 @@ func runOpenPR(prNumber string, depth int, profile, agentName string, force bool
 	if _, err := exec.LookPath("gh"); err != nil {
 		return fmt.Errorf("gh CLI not found (needed for --pr)")
 	}
+	if err := tmuxResponsive(); err != nil {
+		return err
+	}
 
 	repo, err := repoName()
 	if err != nil {
@@ -379,6 +385,9 @@ func runOpenPR(prNumber string, depth int, profile, agentName string, force bool
 }
 
 func runOpenScratch(slug, agentName string) error {
+	if err := tmuxResponsive(); err != nil {
+		return err
+	}
 	root := nozRoot()
 	dir := filepath.Join(root, "scratch-"+slug)
 
@@ -478,6 +487,12 @@ func tmuxSession(name, dir string, primary *profileWindow, windows []profileWind
 	if err != nil {
 		return fmt.Errorf("tmux not found")
 	}
+	if err := tmuxResponsive(); err != nil {
+		return err
+	}
+	// Warn on every open, not only creation: attaching to an existing session
+	// on a long-lived server is the common case, and the one that hits this.
+	warnDeadServerCwd()
 
 	// Detect repo for the env var
 	repo := ""
@@ -524,7 +539,7 @@ func tmuxSession(name, dir string, primary *profileWindow, windows []profileWind
 			fmt.Fprintf(os.Stderr, "noz: switching to %s\n", name)
 			return exec.Command(tmuxBin, "switch-client", "-t", sessionTarget(name)).Run()
 		}
-		cmd := exec.Command(tmuxBin, "attach", "-t", sessionTarget(name))
+		cmd := inStableDir(exec.Command(tmuxBin, "attach", "-t", sessionTarget(name)))
 		cmd.Stdin = os.Stdin
 		cmd.Stdout = os.Stdout
 		cmd.Stderr = os.Stderr
@@ -544,8 +559,7 @@ func tmuxSession(name, dir string, primary *profileWindow, windows []profileWind
 			args = append(args, primary.Cmd)
 		}
 	}
-	create := exec.Command(tmuxBin, args...)
-	create.Env = append(os.Environ(), "NOZ_SLUG="+name, "NOZ_REPO="+repo)
+	create := inStableDir(exec.Command(tmuxBin, args...), "NOZ_SLUG="+name, "NOZ_REPO="+repo)
 	out, err := create.Output()
 	if err != nil {
 		return fmt.Errorf("creating session: %w", err)
@@ -574,7 +588,7 @@ func tmuxSession(name, dir string, primary *profileWindow, windows []profileWind
 		return exec.Command(tmuxBin, "switch-client", "-t", sessionTarget(name)).Run()
 	}
 
-	cmd := exec.Command(tmuxBin, "attach", "-t", sessionTarget(name))
+	cmd := inStableDir(exec.Command(tmuxBin, "attach", "-t", sessionTarget(name)))
 	cmd.Stdin = os.Stdin
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
@@ -883,11 +897,17 @@ func runGit(args ...string) error {
 }
 
 func nozRoot() string {
-	if r := os.Getenv("NOZ_ROOT"); r != "" {
-		return r
+	root := os.Getenv("NOZ_ROOT")
+	if root == "" {
+		home, _ := os.UserHomeDir()
+		root = filepath.Join(home, "worktrees")
 	}
-	home, _ := os.UserHomeDir()
-	return filepath.Join(home, "worktrees")
+	// Absolute, because tmux is started from $HOME: a relative -c path would
+	// no longer point at the workspace noz just created.
+	if abs, err := filepath.Abs(root); err == nil {
+		return abs
+	}
+	return root
 }
 
 func dirExists(path string) bool {
