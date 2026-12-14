@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"os/exec"
+	"path/filepath"
 	"testing"
 )
 
@@ -54,5 +55,16 @@ func TestStableDirFallback(t *testing.T) {
 	t.Setenv("HOME", t.TempDir()+"/missing")
 	if got := stableDir(); got != "/" {
 		t.Fatalf("stableDir = %q, want /", got)
+	}
+}
+
+func TestNozRootIsAbsolute(t *testing.T) {
+	t.Setenv("NOZ_ROOT", "worktrees")
+	got := nozRoot()
+	if !filepath.IsAbs(got) {
+		t.Fatalf("nozRoot() = %q, want an absolute path", got)
+	}
+	if filepath.Base(got) != "worktrees" {
+		t.Errorf("nozRoot() = %q, want it to end in worktrees", got)
 	}
 }

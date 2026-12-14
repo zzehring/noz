@@ -37,6 +37,10 @@ start it reading the seeded context immediately.
   noz spawn review-1234 --source main --task "Review PR 1234" --launch`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			// Before resolving the parent: that is a tmux query too.
+			if err := tmuxResponsive(); err != nil {
+				return err
+			}
 			parent := currentTmuxSession()
 			dir, err := spawnOffshoot(spawnSpec{Slug: args[0], Task: task, Source: source}, parent, agentName, launch)
 			if err != nil {

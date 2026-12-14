@@ -202,6 +202,9 @@ func ensureWorktreeSlot(root, wtDir string) (reuse bool, err error) {
 }
 
 func runOpenWorktree(slug, baseBranch, profile, agentName, task string, force bool) error {
+	if err := tmuxResponsive(); err != nil {
+		return err
+	}
 	repo, err := repoName()
 	if err != nil {
 		return err
@@ -298,6 +301,9 @@ func runOpenPR(prNumber string, depth int, profile, agentName string, force bool
 	if _, err := exec.LookPath("gh"); err != nil {
 		return fmt.Errorf("gh CLI not found (needed for --pr)")
 	}
+	if err := tmuxResponsive(); err != nil {
+		return err
+	}
 
 	repo, err := repoName()
 	if err != nil {
@@ -379,6 +385,9 @@ func runOpenPR(prNumber string, depth int, profile, agentName string, force bool
 }
 
 func runOpenScratch(slug, agentName string) error {
+	if err := tmuxResponsive(); err != nil {
+		return err
+	}
 	root := nozRoot()
 	dir := filepath.Join(root, "scratch-"+slug)
 
@@ -889,6 +898,11 @@ func runGit(args ...string) error {
 
 func nozRoot() string {
 	if r := os.Getenv("NOZ_ROOT"); r != "" {
+		// Absolute, because tmux is started from $HOME: a relative -c path
+		// would no longer point at the workspace noz just created.
+		if abs, err := filepath.Abs(r); err == nil {
+			return abs
+		}
 		return r
 	}
 	home, _ := os.UserHomeDir()

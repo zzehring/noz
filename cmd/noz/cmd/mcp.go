@@ -176,6 +176,9 @@ func mcpSessions(ctx context.Context, req *mcp.CallToolRequest, in mcpSessionsIn
 }
 
 func mcpStatus(ctx context.Context, req *mcp.CallToolRequest, in mcpEmptyInput) (*mcp.CallToolResult, statusInfo, error) {
+	if err := tmuxResponsive(); err != nil {
+		return nil, statusInfo{}, err
+	}
 	return nil, gatherStatus(), nil
 }
 
@@ -260,6 +263,9 @@ type mcpSpawnOutput struct {
 }
 
 func mcpSpawn(ctx context.Context, req *mcp.CallToolRequest, in mcpSpawnInput) (*mcp.CallToolResult, mcpSpawnOutput, error) {
+	if err := tmuxResponsive(); err != nil {
+		return nil, mcpSpawnOutput{Message: err.Error()}, nil
+	}
 	parent := currentTmuxSession()
 	agentName := in.Agent
 	if agentName == "" {
@@ -352,6 +358,9 @@ type mcpCloseOutput struct {
 }
 
 func mcpClose(ctx context.Context, req *mcp.CallToolRequest, in mcpCloseInput) (*mcp.CallToolResult, mcpCloseOutput, error) {
+	if err := tmuxResponsive(); err != nil {
+		return nil, mcpCloseOutput{Message: err.Error()}, nil
+	}
 	slug := currentTmuxSession()
 	if slug == "" {
 		return nil, mcpCloseOutput{Message: "not in a tmux session — nothing to close"}, nil
